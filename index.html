@@ -498,5 +498,114 @@ function ret(id){const s=D.subs.find(x=>x.id==id),g=[...document.querySelectorAl
 function stud(i){const s=D.stu[i];modal(`<h3>${s[0]}</h3><p class="sub">Matrícula ${s[2]} · Turma ${s[1]} · Manhã</p><div class="row"><div class="gr">Professores responsáveis<small>${D.tea.filter(t=>t[2].includes(s[1])).map(t=>t[0]+' ('+t[1]+')').join(' · ')}</small></div></div><br><span class="btn" onclick="cm()">Fechar</span>`)}
 function inst(k){const i=D.ins[k];modal(`<h3>${i[0]}</h3><p class="sub">${i[4]}</p><div class="row"><div class="gr">Plano</div>${chip('pr',i[1])}</div><div class="row"><div class="gr">Situação</div>${chip(i[2]=='Ativa'?'ok':'wn',i[2])}</div><div class="row"><div class="gr">Estudantes</div><b>${i[3]}</b></div><div class="row"><div class="gr">Cliente desde</div>${i[5]}</div><p class="sub" style="font-size:11px">🔒 A administração central não acessa dados acadêmicos privados da escola.</p><br><span class="btn" onclick="toast('Acesso administrativo registrado em log');cm()">Acessar painel</span> <span class="btn gh" onclick="cm()">Fechar</span>`)}
 function newI(){const n=$('#n1').value.trim(),e=$('#n4').value;if(!n||!/\S+@\S+/.test(e))return toast('Informe nome e e-mail válido');D.ins.push([n,$('#n3').value,'Em implantação',0,$('#n2').value||'—','25/11/2026']);toast('Instituição cadastrada ✅');go('insts')}
+/* =====================================================================
+   NEWCLASS · Tela de login universal
+   COMO USAR: cole TODO este bloco dentro do <script>, imediatamente ANTES
+   da última linha `draw();`. Nada mais precisa ser alterado (o CSS é
+   injetado por este próprio bloco e a função login() antiga é substituída).
+   ===================================================================== */
+
+/* ---- ícones extras (o resto já existe em P) ---- */
+Object.assign(P,{
+  eye:'<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off':'<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+  'alert-circle':'<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>',
+  'log-in':'<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/>'
+});
+
+/* ---- CSS da tela de login ---- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+.lgn{--blue:#2563eb;--blue-d:#1d4ed8;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(900px 500px at 15% -10%,#e4e9ff 0,transparent 60%),radial-gradient(800px 480px at 100% 110%,#dcf5ef 0,transparent 60%),#f5f6fb}
+.lgn-card{width:100%;max-width:420px;background:#fff;border:1px solid var(--bd);border-radius:24px;padding:32px 28px 24px;box-shadow:0 10px 40px rgba(30,40,100,.08)}
+.lgn-brand{text-align:center;margin-bottom:26px}
+.lgn-logo{width:60px;height:60px;border-radius:18px;margin:0 auto 12px;background:linear-gradient(135deg,var(--pr),var(--tl));display:grid;place-items:center;color:#fff;font-weight:800;font-size:28px;box-shadow:0 8px 20px rgba(91,75,240,.28)}
+.lgn-brand h1{font-size:26px;letter-spacing:1.5px;margin:0}
+.lgn-brand small{display:block;margin-top:4px;font-size:10.5px;letter-spacing:2.2px;color:var(--mu);font-weight:600}
+.lgn h2{margin:0;font-size:21px}.lgn-sub{margin:4px 0 18px;color:var(--mu)}
+.lgn-f{margin-bottom:14px}
+.lgn-f>label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;margin-bottom:6px}
+.lgn-f>label a{font-weight:500;font-size:12px;color:var(--blue);text-decoration:none}.lgn-f>label a:hover{text-decoration:underline}
+.lgn-in{position:relative}
+.lgn-in>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mu);pointer-events:none}
+.lgn-in input{width:100%;height:48px;border:1.5px solid var(--bd);border-radius:14px;background:#fbfbfe;padding:0 44px 0 44px;font-size:15px;outline:0;transition:border-color .15s,box-shadow .15s}
+.lgn-in input:focus{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.14);background:#fff}
+.lgn-in.err input{border-color:#e5484d}
+#lgc{text-transform:uppercase}
+.lgn-eye{all:unset;cursor:pointer;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--mu)}
+.lgn-eye:hover{background:var(--bg)}.lgn-eye:focus-visible{outline:2px solid var(--blue)}
+.lgn-h{font-size:12px;color:var(--mu);margin:5px 2px 0}
+.lgn-err{display:none;gap:8px;align-items:flex-start;background:#fde0e1;color:#9f1c21;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.lgn-err.on{display:flex}.lgn-err svg{flex:none;margin-top:1px}
+.lgn-btn{all:unset;box-sizing:border-box;width:100%;height:50px;display:flex;gap:8px;align-items:center;justify-content:center;background:var(--blue);color:#fff;border-radius:14px;font-weight:700;font-size:15px;cursor:pointer;transition:background .15s,transform .05s}
+.lgn-btn:hover{background:var(--blue-d)}.lgn-btn:active{transform:scale(.99)}.lgn-btn:focus-visible{outline:3px solid rgba(37,99,235,.4);outline-offset:2px}.lgn-btn[disabled]{opacity:.7;cursor:progress}
+.lgn-help{text-align:center;color:var(--mu);font-size:12.5px;margin:16px 0 0}
+.lgn-foot{text-align:center;color:var(--mu);font-size:12px;margin:18px 0 0}
+.lgn-proto{text-align:center;color:#9aa1b5;font-size:11px;margin:6px 0 0}
+.lgn-demo{margin-top:14px;border-top:1px dashed var(--bd);padding-top:10px;font-size:12px;color:var(--mu)}
+.lgn-demo summary{cursor:pointer;text-align:center;list-style:none}
+.lgn-demo div{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer}.lgn-demo div:hover{background:var(--bg)}
+.lgn-demo b{color:var(--tx)}
+@media(max-width:480px){.lgn{padding:0;background:#fff;place-items:start center}.lgn-card{border:0;box-shadow:none;border-radius:0;padding:40px 22px 24px}}
+</style>`);
+
+/* ---- Base fictícia (substituir por back-end real) ----
+   Regra de identificador por perfil:
+   Estudante = CPF estudantil · Professor = CPF profissional
+   Responsável = ID pessoal NEWCLASS · Instituição = ID administrativo
+   Um mesmo identificador pode ter vínculo com várias instituições. */
+const LG_INST=['CEMSO-2026','HORIZONTE-2026','VALEVERDE-2026','JOVEMODERNO'];
+const LG_ACC={
+  '11122233344':{pw:'newclass',role:'student',inst:['CEMSO-2026']},
+  '55566677788':{pw:'newclass',role:'teacher',inst:['CEMSO-2026','HORIZONTE-2026','VALEVERDE-2026']},
+  'NCFAM0042':{pw:'newclass',role:'family',inst:['CEMSO-2026']},
+  'ADMCEMSO01':{pw:'newclass',role:'inst',inst:['CEMSO-2026']},
+  'NCROOT001':{pw:'newclass',role:'admin',inst:['JOVEMODERNO']}
+};
+const LG_DEMO=[['Estudante','CEMSO-2026','111.222.333-44'],['Professor (3 escolas)','CEMSO-2026','555.666.777-88'],['Responsável','CEMSO-2026','NC-FAM-0042'],['Instituição','CEMSO-2026','ADM-CEMSO-01'],['Equipe JOVEMODERNO','JOVEMODERNO','NC-ROOT-001']];
+const lgNorm=s=>(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+/* ---- tela ---- */
+login=function(){
+  $('#root').innerHTML=`<div class="lgn"><div class="lgn-card">
+  <div class="lgn-brand"><div class="lgn-logo">N</div><h1>NEWCLASS</h1><small>EDUCATION • CONNECT • EVOLVE</small></div>
+  <h2>Bem-vindo de volta.</h2><p class="lgn-sub">Entre na sua conta para continuar.</p>
+  <form id="lgf" onsubmit="lgSubmit(event)" novalidate>
+    <div class="lgn-err" id="lge" role="alert" aria-live="polite">${ic('alert-circle',18)}<span id="lgm"></span></div>
+    <div class="lgn-f"><label for="lgc">Código da instituição</label><div class="lgn-in">${ic('building',20)}<input id="lgc" autocomplete="organization" autocapitalize="characters" spellcheck="false" placeholder="Ex.: CEMSO-2026"></div><p class="lgn-h">Código fornecido pela sua escola.</p></div>
+    <div class="lgn-f"><label for="lgi">Identificador NEWCLASS</label><div class="lgn-in">${ic('id-card',20)}<input id="lgi" autocomplete="username" autocapitalize="off" spellcheck="false" inputmode="text" placeholder="Seu identificador"></div><p class="lgn-h">Utilize seu identificador permanente.</p></div>
+    <div class="lgn-f"><label for="lgp">Senha <a href="#" onclick="toast('Para redefinir a senha, siga as orientações da sua instituição.');return false">Esqueceu sua senha?</a></label><div class="lgn-in">${ic('lock',20)}<input id="lgp" type="password" autocomplete="current-password" placeholder="Sua senha"><button type="button" class="lgn-eye" id="lgt" aria-label="Mostrar senha" onclick="lgEye()">${ic('eye',20)}</button></div></div>
+    <button class="lgn-btn" id="lgb" type="submit">${ic('log-in',20)} Entrar na plataforma</button>
+  </form>
+  <p class="lgn-help">Problemas com seu acesso? Entre em contato com sua instituição.</p>
+  <details class="lgn-demo"><summary>Acessos de demonstração</summary><p style="text-align:center;margin:6px 0">Toque para preencher · senha: <b>newclass</b></p>${LG_DEMO.map((d,i)=>`<div onclick="lgFill(${i})"><span>${d[0]}</span><b>${d[2]}</b></div>`).join('')}</details>
+  </div><p class="lgn-foot">NEWCLASS • Uma plataforma, toda a comunidade escolar.</p><p class="lgn-proto">Protótipo visual dos campos, ainda sem autenticação funcional.</p></div>`;
+  setTimeout(()=>{const c=$('#lgc');c&&c.focus()},50)
+};
+function lgEye(){const p=$('#lgp'),s=p.type=='password';p.type=s?'text':'password';$('#lgt').innerHTML=ic(s?'eye-off':'eye',20);$('#lgt').setAttribute('aria-label',s?'Ocultar senha':'Mostrar senha')}
+function lgFill(i){const d=LG_DEMO[i];$('#lgc').value=d[1];$('#lgi').value=d[2];$('#lgp').value='newclass';lgErr('')}
+function lgErr(m){const e=$('#lge');$('#lgm').textContent=m;e.classList.toggle('on',!!m);document.querySelectorAll('.lgn-in').forEach(x=>x.classList.toggle('err',!!m))}
+
+/* ---- comportamento ao clicar em "Entrar" ----
+   1 valida o código da instituição · 2 localiza a identidade NEWCLASS
+   3 verifica a senha · 4 confere o vínculo com aquela instituição
+   5 identifica as permissões (role) · 6 direciona para o ambiente.
+   Qualquer falha devolve a MESMA mensagem: não revela se o identificador existe. */
+let lgTry=0;
+function lgSubmit(e){
+  e.preventDefault();
+  const code=lgNorm($('#lgc').value),id=lgNorm($('#lgi').value),pw=$('#lgp').value;
+  if(!code||!id||!pw)return lgErr('Preencha o código da instituição, o identificador e a senha.');
+  if(lgTry>=5)return lgErr('Muitas tentativas. Aguarde alguns instantes e tente novamente.');
+  const b=$('#lgb');b.disabled=true;b.lastChild.textContent=' Verificando…';
+  setTimeout(()=>{
+    const inst=LG_INST.find(c=>lgNorm(c)==code),acc=LG_ACC[id];
+    const ok=inst&&acc&&acc.pw===pw&&acc.inst.some(c=>lgNorm(c)==code);
+    if(!ok){lgTry++;b.disabled=false;b.lastChild.textContent=' Entrar na plataforma';
+      setTimeout(()=>{if(lgTry>=5)lgTry=0},30000);
+      return lgErr('Não foi possível entrar. Confira os dados informados e tente novamente.')}
+    lgTry=0;enter(acc.role)
+  },600)
+}
+
 draw();
 </script></body></html>
